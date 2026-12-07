@@ -23,6 +23,10 @@ COPY . .
 RUN composer install --no-dev --optimize-autoloader --no-interaction \
     && chown -R www-data:www-data storage bootstrap/cache
 
+# Pengerasan: sembunyikan versi PHP/Apache dan detail galat
+RUN printf 'expose_php=Off\ndisplay_errors=Off\n' > "$PHP_INI_DIR/conf.d/99-hardening.ini" \
+    && sed -i 's/^ServerTokens .*/ServerTokens Prod/; s/^ServerSignature .*/ServerSignature Off/' /etc/apache2/conf-available/security.conf
+
 EXPOSE 80
 
 # Tidak ada config:cache, route:cache, view:cache di sini.
