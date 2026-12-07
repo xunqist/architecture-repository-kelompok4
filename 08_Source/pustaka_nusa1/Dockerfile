@@ -6,6 +6,9 @@ RUN apt-get update && apt-get install -y git unzip libzip-dev libonig-dev \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
+RUN a2dismod mpm_event mpm_worker || true \
+    && a2enmod mpm_prefork
+
 # Apache membaca folder public/
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
