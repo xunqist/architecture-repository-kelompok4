@@ -6,7 +6,8 @@ RUN apt-get update && apt-get install -y git unzip libzip-dev libonig-dev \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
-RUN a2dismod mpm_event mpm_worker || true \
+# Hanya satu MPM yang boleh aktif
+RUN rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
     && a2enmod mpm_prefork
 
 # Apache membaca folder public/
@@ -25,4 +26,4 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
 EXPOSE 80
 
 # Tidak ada config:cache, route:cache, view:cache di sini.
-CMD ["sh", "-c", "echo '--- MPM aktif ---'; ls /etc/apache2/mods-enabled | grep -i mpm; grep -rn 'LoadModule mpm' /etc/apache2 2>/dev/null; echo '--- variabel APACHE ---'; env | grep -i '^APACHE'; php artisan storage:link || true; apache2-foreground"]
+CMD ["sh", "-c", "php artisan storage:link || true; apache2-foreground"]
