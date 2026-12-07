@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y git unzip libzip-dev libonig-dev \
     && a2enmod rewrite \
     && rm -rf /var/lib/apt/lists/*
 
-# Hanya satu MPM yang boleh aktif
+# Hanya satu MPM (prefork) yang boleh aktif, karena PHP berjalan sebagai modul Apache
 RUN rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.* \
     && a2enmod mpm_prefork
 
@@ -26,4 +26,5 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
 EXPOSE 80
 
 # Tidak ada config:cache, route:cache, view:cache di sini.
-CMD ["sh", "-c", "php artisan storage:link || true; apache2-foreground"]
+# Sebelum Apache jalan: buang MPM lain, pastikan prefork aktif, cetak daftar MPM.
+CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork >/dev/null 2>&1 || true; echo '--- MPM aktif ---'; ls /etc/apache2/mods-enabled | grep -i mpm; php artisan storage:link || true; exec apache2-foreground"]
