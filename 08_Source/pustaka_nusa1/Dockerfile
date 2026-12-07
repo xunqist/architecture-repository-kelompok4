@@ -25,4 +25,4 @@ RUN composer install --no-dev --optimize-autoloader --no-interaction \
 EXPOSE 80
 
 # Tidak ada config:cache, route:cache, view:cache di sini.
-CMD ["sh", "-c", "php artisan storage:link || true; apache2-foreground"]
+CMD ["sh", "-c", "echo '--- MPM aktif ---'; ls /etc/apache2/mods-enabled | grep -i mpm; grep -rn 'LoadModule mpm' /etc/apache2 2>/dev/null; echo '--- variabel APACHE ---'; env | grep -i '^APACHE'; php artisan storage:link || true; apache2-foreground"]
