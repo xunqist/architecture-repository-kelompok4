@@ -52,14 +52,16 @@ Route::middleware(['auth', 'peran'])->group(function () {
 
     /* Admin dan Kepala Perpustakaan: laporan */
     Route::middleware('peran:ADMIN,KEPALA')->group(function () {
-    Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+        Route::resource('aturan-sirkulasi', AturanSirkulasiController::class)->except('show');
 
-    Route::prefix('laporan')->name('laporan.')->group(function () {
-        Route::get('/', [LaporanController::class, 'index'])->name('index');
-        Route::get('/{jenis}', [LaporanController::class, 'show'])
-            ->whereIn('jenis', array_keys(LaporanController::JENIS))
-            ->name('show');
-    });
+        Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit.index');
+
+        Route::prefix('laporan')->name('laporan.')->group(function () {
+            Route::get('/', [LaporanController::class, 'index'])->name('index');
+            Route::get('/{jenis}', [LaporanController::class, 'show'])
+                ->whereIn('jenis', array_keys(LaporanController::JENIS))
+                ->name('show');
+        });
 });
 
     /* Admin: akses penuh */
@@ -76,7 +78,7 @@ Route::middleware(['auth', 'peran'])->group(function () {
         Route::resource('jenis-koleksi', JenisKoleksiController::class)->except('show');
         Route::resource('tahun-ajaran', TahunAjaranController::class)->except('show');
         Route::resource('kelas', KelasController::class)->except('show')->parameters(['kelas' => 'kelas']);
-        Route::resource('aturan-sirkulasi', AturanSirkulasiController::class)->except('show');
+        
 
         Route::get('/peminjaman', [PeminjamanController::class, 'index'])->name('peminjaman.index');
         Route::get('/peminjaman/tambah', [PeminjamanController::class, 'create'])->name('peminjaman.create');

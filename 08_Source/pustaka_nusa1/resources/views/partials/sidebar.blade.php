@@ -53,11 +53,18 @@
             --}}
         @endif
 
+        
+
         @if ($u->isSiswa())
             <a href="{{ route('riwayat.index') }}" @class(['aktif' => $is('riwayat.*')])><x-icon name="clock" /> Riwayat Saya</a>
         @endif
 
         @if ($u->adalah('ADMIN', 'KEPALA'))
+
+            <a href="{{ route('aturan-sirkulasi.index') }}"
+                @class(['aktif' => $is('aturan-sirkulasi.*')])>
+                <x-icon name="settings" /> Aturan Sirkulasi
+            </a>
             <a href="{{ route('laporan.index') }}" @class(['aktif' => $is('laporan.*')])><x-icon name="file" /> Laporan</a>
         {{--    <a href="{{ route('audit.index') }}" @class(['aktif' => $is('audit.*')])><x-icon name="list" /> Audit Log</a> --}}
         @endif
