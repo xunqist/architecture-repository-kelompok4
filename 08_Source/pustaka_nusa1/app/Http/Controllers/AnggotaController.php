@@ -53,7 +53,7 @@ class AnggotaController extends Controller
                 'nama' => $data['nama'],
                 'jenis_kelamin' => $data['jenis_kelamin'],
                 'alamat' => $data['alamat'] ?? null,
-                'foto_kartu' => $request->hasFile('foto_kartu') ? $request->file('foto_kartu')->store('foto-anggota', 'public') : null,
+                'foto_kartu' => $request->hasFile('foto_kartu') ? $request->file('foto_kartu')->store('foto-anggota', 'local') : null,
             ]);
 
             Keanggotaan::create([
@@ -119,9 +119,9 @@ class AnggotaController extends Controller
             }
             if ($request->hasFile('foto_kartu')) {
                 if ($anggota->foto_kartu) {
-                    Storage::disk('public')->delete($anggota->foto_kartu);
+                    Storage::disk('local')->delete($anggota->foto_kartu);
                 }
-                $ubah['foto_kartu'] = $request->file('foto_kartu')->store('foto-anggota', 'public');
+                $ubah['foto_kartu'] = $request->file('foto_kartu')->store('foto-anggota', 'local');
             }
             $anggota->update($ubah);
 
@@ -149,7 +149,7 @@ class AnggotaController extends Controller
                 $anggota->delete();
                 $user?->delete();
                 if ($foto) {
-                    Storage::disk('public')->delete($foto);
+                    Storage::disk('local')->delete($foto);
                 }
             });
         } catch (QueryException) {

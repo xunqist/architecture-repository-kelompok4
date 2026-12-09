@@ -49,7 +49,7 @@ class Anggota extends BaseModel
 
     public function fotoUrl(): ?string
     {
-        return $this->foto_kartu ? asset('storage/'.$this->foto_kartu) : null;
+        return $this->foto_kartu ? route('anggota.foto', $this) : null;
     }
 
     public function inisial(): string

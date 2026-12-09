@@ -23,6 +23,7 @@ use App\Http\Controllers\RiwayatController;
 use App\Http\Controllers\TahunAjaranController;
 use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\FotoAnggotaController;
 
 /* Tamu */
 Route::middleware('guest')->group(function () {
@@ -43,6 +44,8 @@ Route::middleware(['auth', 'peran'])->group(function () {
 
     Route::get('/profil', [ProfileController::class, 'show'])->name('profil.show');
     Route::put('/profil', [ProfileController::class, 'update'])->name('profil.update');
+
+    Route::get('/anggota/{anggota}/foto', [FotoAnggotaController::class, 'show'])->name('anggota.foto');
 
     /* Siswa: riwayat milik sendiri */
     Route::middleware('peran:SISWA')->get('/riwayat-saya', [RiwayatController::class, 'index'])->name('riwayat.index');

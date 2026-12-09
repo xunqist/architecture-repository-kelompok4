@@ -31,4 +31,4 @@ EXPOSE 80
 
 # Tidak ada config:cache, route:cache, view:cache di sini.
 # Sebelum Apache jalan: buang MPM lain, pastikan prefork aktif, cetak daftar MPM.
-CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork >/dev/null 2>&1 || true; mkdir -p /var/www/html/storage/app/public/foto-anggota /var/www/html/storage/app/public/cover-buku; chown -R www-data:www-data /var/www/html/storage/app/public; php artisan storage:link || true; exec apache2-foreground"]
+CMD ["sh", "-c", "rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*; a2enmod mpm_prefork >/dev/null 2>&1 || true; mkdir -p /var/www/html/storage/app/public/foto-anggota /var/www/html/storage/app/public/cover-buku; chown -R www-data:www-data /var/www/html/storage/app; php artisan storage:link || true; exec apache2-foreground"]
