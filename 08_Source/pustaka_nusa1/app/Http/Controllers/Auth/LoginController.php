@@ -29,10 +29,11 @@ class LoginController extends Controller
 
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
             $detik = RateLimiter::availableIn($kunci);
+            $menit = (int) ceil($detik / 60);
             AuditLog::catat('login_diblokir', 'users', null, 'Terlalu banyak percobaan login: '.$kredensial['email']);
 
             return back()
-                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$detik} detik."])
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$menit} menit."])
                 ->onlyInput('email');
         }
 
@@ -45,10 +46,21 @@ class LoginController extends Controller
             return redirect()->intended(route('dashboard'));
         }
 
-        RateLimiter::hit($kunci, 300); // hitungan hilang setelah 60 detik
+        RateLimiter::hit($kunci, 300); // hitungan hilang setelah 5 menit
 
         return back()
             ->withErrors(['email' => 'Email atau kata sandi salah, atau akun sedang dinonaktifkan.'])
             ->onlyInput('email');
+    }
+
+    public function destroy(Request $request): RedirectResponse
+    {
+        AuditLog::catat('logout', 'users', Auth::id(), 'Logout');
+
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect()->route('login');
     }
 }
