@@ -132,20 +132,34 @@ class DemoDataSeeder extends Seeder
         return $hasil;
     }
 
+
     /** Tiga akun siswa demo; anggota lain bisa mendaftar sendiri lewat NIS. */
     private function buatAkunSiswa(): void
     {
+        $password = config('demo.password');
+
+        if (! is_string($password) || $password === '') {
+            throw new \RuntimeException(
+                'PASSWORD_DEMO belum diatur pada environment.'
+            );
+        }
+
         $idPeran = Peran::where('kode_peran', 'SISWA')->value('id_peran');
 
         foreach ([1, 2, 3] as $urut) {
-            $anggota = Anggota::where('nis', '260'.str_pad((string) $urut, 5, '0', STR_PAD_LEFT))->first();
+            $anggota = Anggota::where(
+                'nis',
+                '260'.str_pad((string) $urut, 5, '0', STR_PAD_LEFT)
+            )->first();
+
             $user = User::updateOrCreate(['email' => "siswa{$urut}@perpus.test"], [
                 'id_peran' => $idPeran,
                 'name' => $anggota->nama,
                 'no_hp' => '0812700000'.$urut,
-                'password' => UserSeeder::PASSWORD_DEMO,
+                'password' => $password,
                 'aktif' => true,
             ]);
+
             $anggota->update(['id_user' => $user->id]);
         }
     }

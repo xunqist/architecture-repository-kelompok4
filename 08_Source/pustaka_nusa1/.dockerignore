@@ -1,0 +1,29 @@
+# Environment dan konfigurasi rahasia
+.env
+.env.*
+!.env.example
+
+# Git
+.git
+.gitignore
+
+# Dependensi lokal
+/vendor
+/node_modules
+
+# File hasil build frontend
+/public/build
+/public/hot
+
+# Data runtime dan upload lokal
+/storage/logs/*
+/storage/framework/cache/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/app/private/*
+/storage/app/public/*
+
+# File sementara
+*.log
+.DS_Store
+Thumbs.db

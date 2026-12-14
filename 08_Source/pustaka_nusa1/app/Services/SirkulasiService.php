@@ -110,6 +110,12 @@ class SirkulasiService
                 throw new SirkulasiException('Eksemplar ini sudah dikembalikan.');
             }
 
+            if ($detail->eksemplar->status !== 'Dipinjam') {
+                throw new SirkulasiException(
+                    'Eksemplar tidak dalam status Dipinjam.'
+                );
+            }
+
             $aturan = $detail->aturan; // aturan saat transaksi, bukan aturan terbaru
             $hari = DendaCalculator::hariTerlambat($detail->tanggal_jatuh_tempo, $tanggal, $aturan->hari_toleransi);
 

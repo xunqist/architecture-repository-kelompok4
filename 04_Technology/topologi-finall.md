@@ -1,120 +1,101 @@
-# Topologi Final 
+# Topologi Final — Pustaka Nusa
 
-
-Dokumen ini menetapkan rancangan teknologi target Pustaka Nusa: **satu platform di cloud yang dipakai banyak perpustakaan sekolah lewat browser**. Platform dijalankan tim Pustaka Nusa di layanan terkelola Railway; sekolah tidak perlu membeli atau merawat server. Dokumen ini merevisi `topologi-final.md` v1.0 (1 Desember 2026), yang masih memakai VPS Ubuntu, dan melanjutkan `topologi-to-be.md` v0.3.
+Menetapkan rancangan teknologi target Pustaka Nusa: layanan di cloud yang dipakai perpustakaan sekolah lewat browser. Layanan dijalankan tim Pustaka Nusa di Railway, sehingga sekolah tidak perlu membeli server.
 
 ## Diagram topologi
 
 ```mermaid
+%%{init: {"flowchart": {"curve": "step"}}}%%
 flowchart LR
-  subgraph SA["Sekolah A"]
-    A1["Pustakawan dan Kepala<br/>(browser)"]
-    A2["Siswa<br/>(browser)"]
+  subgraph SA["Sekolah A (MVP: SMA Negeri 9 Kota Jambi)"]
+    A1["Pustakawan, Kepala, Siswa<br/>(browser)"]
   end
-  subgraph SB["Sekolah B dan seterusnya"]
+  subgraph SB["Sekolah B dan seterusnya (bila ada)"]
     B1["Pustakawan, Kepala, Siswa<br/>(browser)"]
   end
-
   NET(("Internet<br/>HTTPS 443"))
-
+  GH["Repository GitHub<br/>branch main"]
+  TIM["Tim Pustaka Nusa<br/>dashboard dan CLI Railway"]
   subgraph RW["Project Railway - Pustaka Nusa"]
     EDGE["Domain publik + HTTPS<br/>(disediakan platform)"]
-    APP["Layanan aplikasi<br/>Laravel 12, Nginx + PHP 8.3<br/>login, peran, logika"]
+    APP["Layanan aplikasi Sekolah A<br/>Laravel 12, Apache + PHP 8.3"]
     VOL[("Volume<br/>berkas unggahan")]
-    DB[("Layanan MySQL<br/>database per sekolah<br/>jaringan privat saja")]
+    DB[("Layanan MySQL<br/>database Sekolah A<br/>jaringan privat saja")]
+    APPB["Layanan aplikasi, domain, dan database<br/>Sekolah B (ditambah bila ada sekolah baru)"]
   end
-
-  GH["Repository GitHub<br/>branch main"]
-  BAK[("Backup berkala per database<br/>penyimpanan terpisah")]
-  ADM["Tim Pustaka Nusa<br/>dashboard dan CLI Railway"]
-
+  BK[("Backup berkala<br/>di luar Railway")]
   A1 --> NET
-  A2 --> NET
-  B1 --> NET
+  B1 -.-> NET
   NET --> EDGE
   EDGE --> APP
+  EDGE -.-> APPB
+  GH -- "build dari Dockerfile" --> APP
   APP --> VOL
-  APP -->|"jaringan privat"| DB
-  GH -->|"build dari Dockerfile"| APP
-  DB -. dump berkala .-> BAK
-  ADM -->|"akses terkelola"| APP
-  ADM -->|"akses terkelola"| DB
+  APP -- "jaringan privat" --> DB
+  TIM -- "akses terkelola" --> APP
+  TIM -- "akses terkelola" --> DB
+  DB -. "dump berkala" .-> BK
 ```
 
-Diagram ini menggambarkan lingkungan staging dan produksi; keduanya memakai susunan yang sama dan berbeda pada project atau environment Railway-nya (lihat bagian 8).
+Garis putus-putus menunjukkan yang belum ada: sekolah kedua dan seterusnya.
 
-## Komponen dan fungsinya
+## Komponen
 
 | Komponen | Fungsi | Status |
 |---|---|---|
 | Browser di perangkat sekolah | Satu-satunya yang dibutuhkan sekolah | Tetap |
-| Domain publik + HTTPS | Alamat akses dan enkripsi lalu lintas | Disediakan Railway; belum dibuat |
-| Layanan aplikasi | Menjalankan Laravel 12 dari `Dockerfile` repository (image Nginx + PHP-FPM, PHP 8.3); login, peran, logika aplikasi | `Dockerfile` ada di repository; belum dideploy |
-| Volume | Menyimpan berkas unggahan (`public/uploads`: foto kartu anggota, sampul buku, foto profil) agar tidak hilang saat deploy | Rancangan; belum dipasang |
-| Layanan MySQL | Basis data; **satu database terpisah untuk tiap sekolah**; hanya dapat dicapai lewat jaringan privat | MySQL (dikonfirmasi Database, 1 Desember 2026); versi di Railway belum dicek |
-| Backup berkala | Salinan tiap database di penyimpanan terpisah; uji restore di P15 | Usulan Network (F10); cara belum dipilih |
-| Repository GitHub | Sumber kode; setiap perubahan di `main` memicu build | Ada |
-| Tim Pustaka Nusa (admin) | Pemeliharaan lewat dashboard dan CLI Railway dengan akun yang dilindungi | Akun Railway sudah dibuat; pengaturan keamanan akun belum dicek |
+| Domain publik dan HTTPS | Alamat akses dan enkripsi lalu lintas | Disediakan Railway; aktif di staging |
+| Layanan aplikasi | Menjalankan Laravel 12 dari `Dockerfile` repository (Apache, PHP 8.3); login, peran, logika aplikasi | Berjalan di staging |
+| Volume | Menyimpan berkas unggahan agar tidak hilang saat deploy | Terpasang di `/var/www/html/storage/app` |
+| Layanan MySQL | Basis data satu sekolah; hanya dapat dicapai lewat jaringan privat | Berjalan di staging |
+| Backup berkala | Dump database di penyimpanan di luar Railway; uji restore di P15 | Cara dan jadwal di P15 |
+| Repository GitHub | Sumber kode; perubahan di `main` memicu build | Aktif |
+| Tim Pustaka Nusa | Pemeliharaan lewat dashboard dan CLI Railway dengan akun berautentikasi dua langkah | Aktif |
 
 ## Akses menurut peran
 
 | Peran | Perangkat | Akses |
 |---|---|---|
-| Siswa/anggota | Ponsel atau komputer sekolah | Cari katalog, lihat status buku |
-| Pustakawan (admin perpustakaan) | PC/laptop perpustakaan | Kelola anggota, buku, peminjaman, pengembalian, denda |
-| Kepala perpustakaan | PC/laptop | Laporan dan pengelolaan akun |
-| Admin sistem (tim kami) | Laptop tim | Pemeliharaan platform; **tidak** mengakses data sekolah secara rutin |
-
-Kode aplikasi saat ini sudah memiliki tiga peran akun: kepala perpustakaan, admin, dan anggota.
+| Anggota (siswa) | Ponsel atau komputer sekolah | Cari katalog, lihat status buku dan kartu sendiri |
+| Admin (pustakawan) | PC/laptop perpustakaan | Kelola anggota, buku, peminjaman, pengembalian, denda |
+| Kepala perpustakaan | PC/laptop | Laporan, audit log, dan pengelolaan akun |
+| Tim Pustaka Nusa | Laptop tim | Pemeliharaan platform; tidak mengakses data sekolah secara rutin |
 
 ## Pemisahan data antar sekolah
 
-Sudah dikonfirmasi bahwa satu database terpisah untuk tiap sekolah pada layanan MySQL yang sama. Friska Marchella (Database) mengonfirmasi pada 1 Desember 2026 bahwa desain data memang begitu.
+Keputusannnya Pilihan A, di manasatu salinan aplikasi per sekolah (ADR-001). Aplikasi saat ini memakai satu database sesuai variabel lingkungan dan belum punya kode untuk berpindah database, sehingga Pilihan A tidak memerlukan kode baru dan isolasinya paling kuat.
 
-Keputusan memilih pilihan A, satu salinan aplikasi per sekolah. Pemeriksaan repository `pustaka-nusa` (branch `main`, commit `56b0998`) menunjukkan aplikasi saat ini memakai satu database sesuai variabel lingkungan, belum ada kode yang berpindah database per sekolah. Pilihan A sesuai dengan kode itu, tidak perlu kode baru, dan isolasinya paling kuat. Pilihan B (satu aplikasi berpindah database) lebih hemat tetapi perlu kode baru dan isolasinya bergantung pada logika aplikasi, sehingga tidak dipakai untuk MVP. Perbandingan yang menjadi dasar keputusan:
-
-| Aspek | Pilihan A — satu salinan aplikasi per sekolah | Pilihan B — satu aplikasi berpindah database |
+| Aspek | Pilihan A (dipakai) | Pilihan B (tidak dipakai) |
 |---|---|---|
 | Cara kerja | Kode yang sama dipasang berulang, tiap sekolah dengan variabel dan database sendiri | Satu aplikasi memilih database sesuai sekolah yang login |
-| Kesesuaian dengan kode sekarang | Sesuai; tidak perlu kode baru | Perlu kode baru |
-| Isolasi data | Paling kuat (proses dan konfigurasi terpisah) | Bergantung pada logika aplikasi (SEC-26 wajib diuji) |
-| Di Railway | Satu layanan aplikasi dan satu domain per sekolah | Satu layanan aplikasi dan satu domain bersama |
-| Biaya | Naik per sekolah (satu layanan aplikasi tiap sekolah) | Lebih hemat |
-| Penambahan sekolah baru | Duplikasi layanan, buat database, isi variabel | Buat database dan daftarkan sekolah |
+| Kode baru | Tidak perlu | Perlu |
+| Isolasi | Proses, konfigurasi, dan hak akun database terpisah | Bergantung pada logika aplikasi |
+| Biaya | Naik per sekolah (± US$6 per bulan, perkiraan kasar) | Lebih hemat |
+| Sekolah baru | Duplikasi layanan, buat database, isi variabel | Buat database dan daftarkan sekolah |
 
-karena MVP didemokan dengan satu sekolah, pilihan A berarti satu layanan aplikasi dan satu database, sehingga keputusan ini tidak menghalangi deploy. Yang belum dapat dibuktikan adalah isolasi antar sekolah (KPI K3) dan pendaftaran sekolah baru dalam 30 menit. Keduanya dicatat sebagai batasan dan ditunda ke tahap berikutnya.
-
-Dampak pada infrastruktur:
-
-| Aspek | Dampak |
-|---|---|
-| Isolasi data | Lebih kuat daripada satu database bersama; mendukung KPI K3 bila ada dua sekolah atau lebih |
-| Backup dan restore | Dilakukan **per sekolah**, sehingga satu sekolah dapat dipulihkan tanpa memengaruhi yang lain |
-| Biaya dan sumber daya | Naik bersama jumlah sekolah (dihitung di `tco-12-bulan.md`) |
-| Sekolah tambahan | Satu layanan aplikasi dan satu domain baru, satu database baru di layanan MySQL yang sama, variabel diisi per sekolah; sekitar US$6 per bulan tambahan (perkiraan kasar) |
-| Akun database | Layanan MySQL Railway menyediakan satu akun bawaan; akun terbatas untuk aplikasi dibuat setelah migrasi pertama (`variabel-railway.md`, bagian 6); akun terpisah per sekolah diputuskan Database dan Programmer |
+Pada MVP hanya ada satu sekolah (SMA Negeri 9 Kota Jambi). Isolasi dibuktikan lewat akun database yang hanya berhak pada database sekolahnya (SEC-26). Uji akses lintas sekolah dikerjakan sebelum sekolah kedua didaftarkan.
 
 ## Keterkaitan dengan backlog dan KPI
 
-| Elemen topologi | Terkait |
+| Elemen | Terkait |
 |---|---|
 | Database terpisah per sekolah | F01 (Must), KPI K3, DoD 3.1 no. 6 |
 | Login dan peran | F01, DoD 3.1 no. 5 |
 | Akses dari laptop dan ponsel | DoD 3.1 no. 4 |
 | Backup dan restore | F10, uji restore P15 |
-| Keycloak/SSO **tidak dipakai** | F17 (Won't); dikonfirmasi tim |
+| Keycloak/SSO tidak dipakai | F17 (Won't) |
 
-## Perubahan dari rancangan lama dan dari kondisi as-is
+## Perubahan dari kondisi as-is dan rancangan lama
 
-- Server tidak lagi di sekolah; perangkat TH-01, TH-05 (switch), TH-08 (UPS), dan TH-09 (media backup lokal) tidak diperlukan di sisi sekolah.
-- Dari buku kertas (as-is) menjadi basis data terpusat di cloud.
-- Dibanding v1.0: VPS Ubuntu, Apache, firewall UFW, dan SSH diganti Railway; web server mengikuti `Dockerfile` repository (Nginx); jumlah sekolah pada MVP menjadi satu.
+1. Server tidak lagi di sekolah; switch, UPS, dan media backup lokal tidak diperlukan di sisi sekolah.
+2. Dari buku kertas (as-is) menjadi basis data terpusat di cloud.
+3. Dibanding rancangan lama: VPS Ubuntu, Apache yang dikelola tim, UFW, dan SSH diganti Railway; satu aplikasi untuk banyak sekolah diganti satu salinan aplikasi per sekolah; jumlah sekolah pada MVP menjadi satu.
 
-## Lingkungan: staging dan produksi
+## Lingkungan
 
 | Lingkungan | Tempat | Status |
 |---|---|---|
-| Staging (tugas) | Project Railway pada masa trial; alamat `*.up.railway.app` | Belum dibuat; menunggu perubahan di repository (`variabel-railway.md`, bagian 2) |
-| Produksi (rencana) | Project atau environment Railway terpisah, paket Hobby | Belum dibuat; biaya di `tco-12-bulan.md`. Pemisahan project atau environment diputuskan saat produksi |
+| Staging | Project Railway masa trial, alamat `.up.railway.app` | Berjalan |
+| Produksi | Project atau environment Railway terpisah, paket Hobby | Dibuat bila ada sekolah pengguna; biaya di `tco-12-bulan.md` |
 
-Kedua lingkungan memakai susunan yang sama. Perbedaan yang diketahui: versi PHP di Railway adalah 8.3 (dari `Dockerfile`), sedangkan komputer Programmer memakai PHP 8.2.12; versi MySQL di Railway belum dicek (lokal Programmer 8.4.3). Perbedaan MySQL diuji lewat migrasi dan hasilnya dicatat di ADR.
+Kedua lingkungan memakai susunan yang sama. Versi PHP di Railway 8.3 (dari `Dockerfile`), sedangkan komputer Programmer memakai PHP 8.2.12; perbedaan ini sudah dicatat dan tidak memengaruhi syarat Laravel 12.

@@ -1,0 +1,38 @@
+# Daftar Layanan, Alamat, dan Port
+
+Aplikasi berjalan di Railway, jadi tidak ada IP tetap, rentang jaringan, atau firewall yang diatur tim. Yang dicatat di sini adalah layanan, alamat akses, port, dan siapa yang memegang akses.
+
+## Layanan dan alamat
+
+| Komponen | Nilai | Catatan |
+|---|---|---|
+| Layanan aplikasi | Dibangun dari `Dockerfile`, folder `08_Source/pustaka_nusa1`, branch `main` | Healthcheck `/up`; perintah pra-deploy `php artisan migrate --force` |
+| Layanan database | MySQL terkelola Railway | Hanya bisa dicapai lewat jaringan privat |
+| Alamat staging | `https://architecture-repository-kelompok4-production.up.railway.app` | Dibuat lewat Settings, Networking, Generate Domain |
+| Alamat internal database | `${{MySQL.MYSQLHOST}}`, port `${{MySQL.MYSQLPORT}}` | Diisi otomatis lewat referensi variabel |
+| Akun database aplikasi | `pustaka_app`, hak `SELECT, INSERT, UPDATE, DELETE` pada database `railway` | Bukan akun root (SEC-24) |
+| Volume | `/var/www/html/storage/app` | Menyimpan berkas unggahan |
+| Region dan replika | US East, 1 replika | |
+| IP publik | Tidak dicatat | Dikelola platform dan bisa berubah |
+| Domain sendiri | Belum dipakai | MVP memakai alamat `.up.railway.app` |
+
+Pilihan A: tiap sekolah memakai satu layanan aplikasi, satu domain, dan satu database sendiri. MVP hanya satu sekolah, jadi alamat staging di atas berlaku apa adanya.
+
+## Port
+
+| Port | Arah | Sumber | Fungsi | Status |
+|---|---|---|---|---|
+| 443 | Masuk | Publik | HTTPS ke aplikasi, diterima edge Railway | Aktif |
+| 80 | Masuk (internal) | Edge Railway | Port yang dilayani Apache di container (`EXPOSE 80`) | Aktif |
+| 3306 | Internal | Layanan aplikasi | MySQL lewat jaringan privat | Aktif; tidak dibuka ke internet |
+| 22 | — | — | SSH tidak dikelola tim | Tidak berlaku (platform) |
+
+## Akses ke dashboard dan repository
+
+| Akses | Pemegang | Catatan |
+|---|---|---|
+| Dashboard dan CLI Railway | Network, Programmer, Database | Autentikasi dua langkah aktif (SEC-04) |
+| Repository GitHub (fork dan upstream) | Seluruh anggota kelompok | Perubahan lewat branch dan pull request; direview CEO atau Programmer |
+| Variabel dan kata sandi | Tab Variables Railway | Tidak ditulis di repository, dokumen, atau chat |
+
+Staging berjalan di Railway pada masa trial (kredit US$5 untuk 30 hari). Produksi direncanakan di paket Hobby dan baru dibuat bila ada sekolah pengguna, untuk biayanya ada di `tco-12-bulan.md`.
